@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arachne 项目结构 · 极简投屏版</title>
+  <style>
+    :root {
+      --bg: #f3ede3;
+      --panel: rgba(255, 252, 247, 0.88);
+      --panel-strong: #fffdf9;
+      --text: #16202b;
+      --muted: #5e6874;
+      --line: rgba(22, 32, 43, 0.12);
+      --blue: #214f7a;
+      --teal: #19666b;
+      --amber: #b86a21;
+      --rose: #984f58;
+      --shadow: 0 24px 70px rgba(22, 32, 43, 0.1);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+      --font-serif: "Source Serif 4", "Noto Serif SC", serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(184, 106, 33, 0.14), transparent 30%),
+        radial-gradient(circle at 100% 0%, rgba(25, 102, 107, 0.12), transparent 28%),
+        linear-gradient(180deg, #fbf8f2 0%, var(--bg) 100%);
+    }
+
+    .page {
+      width: min(1380px, calc(100vw - 28px));
+      margin: 16px auto 24px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(33, 79, 122, 0.08);
+      color: var(--blue);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .deck {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .hero {
+      padding: 26px 28px 18px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(33, 79, 122, 0.08), transparent 45%),
+        linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.25));
+    }
+
+    h1 {
+      margin: 12px 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+      max-width: 72ch;
+    }
+
+    .chapter-bar {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      padding: 18px 24px 0;
+    }
+
+    .chapter-btn {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.66);
+      border-radius: 16px;
+      padding: 12px 10px 11px;
+      cursor: pointer;
+      text-align: left;
+      min-height: 84px;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .chapter-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(22, 32, 43, 0.2);
+    }
+
+    .chapter-btn.active {
+      background: linear-gradient(135deg, rgba(33, 79, 122, 0.14), rgba(255,255,255,0.9));
+      border-color: rgba(33, 79, 122, 0.28);
+    }
+
+    .chapter-btn strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .chapter-btn span {
+      display: block;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .stage {
+      padding: 20px 24px 26px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) 320px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .slide {
+      min-height: 560px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(33, 79, 122, 0.14), rgba(255,255,255,0.95));
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 22px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .tag-core { background: rgba(33, 79, 122, 0.1); color: var(--blue); border-color: rgba(33, 79, 122, 0.18); }
+    .tag-knowledge { background: rgba(25, 102, 107, 0.1); color: var(--teal); border-color: rgba(25, 102, 107, 0.18); }
+    .tag-runtime { background: rgba(184, 106, 33, 0.1); color: var(--amber); border-color: rgba(184, 106, 33, 0.18); }
+    .tag-state { background: rgba(152, 79, 88, 0.1); color: var(--rose); border-color: rgba(152, 79, 88, 0.18); }
+    .tag-ui { background: rgba(78, 90, 110, 0.1); color: #49576b; border-color: rgba(78, 90, 110, 0.18); }
+
+    .path {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #f7f2ea;
+      color: var(--muted);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-family: var(--font-serif);
+      font-size: clamp(34px, 4vw, 58px);
+      line-height: 0.98;
+      letter-spacing: -0.05em;
+    }
+
+    .summary {
+      margin: 0 0 18px;
+      font-size: clamp(18px, 2vw, 24px);
+      line-height: 1.7;
+      max-width: 34em;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(8px);
+      animation: fadeIn 180ms ease forwards;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .talk-line {
+      margin-top: 10px;
+      padding: 18px 18px 16px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(33, 79, 122, 0.08), rgba(255,255,255,0.96));
+      border: 1px solid rgba(33, 79, 122, 0.12);
+    }
+
+    .talk-line strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    .talk-line p {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .bullet-wrap {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .bullet-card {
+      padding: 16px 16px 15px;
+      border-radius: var(--radius-lg);
+      background: #faf6ef;
+      border: 1px solid var(--line);
+    }
+
+    .bullet-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .bullet-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 120ms ease, border-color 120ms ease;
+    }
+
+    .control-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(22,32,43,0.22);
+    }
+
+    .sidepanel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .mini-card {
+      background: var(--panel-strong);
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+    }
+
+    .mini-card h3 {
+      margin: 0 0 10px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .mini-card p,
+    .mini-card li {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .mini-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .mini-card li + li { margin-top: 6px; }
+
+    .formula {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 1100px) {
+      .chapter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stage { grid-template-columns: 1fr; }
+      .slide { min-height: 0; }
+    }
+
+    @media (max-width: 760px) {
+      .page { width: min(100vw - 14px, 1380px); margin: 8px auto 18px; }
+      .hero, .chapter-bar, .stage { padding-left: 16px; padding-right: 16px; }
+      .chapter-bar { grid-template-columns: 1fr; }
+      .bullet-wrap { grid-template-columns: 1fr; }
+      h2 { font-size: 34px; }
+      .summary { font-size: 18px; }
+      .talk-line p { font-size: 18px; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .control-group { width: 100%; }
+      .control-btn { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="eyebrow">Project Deck</div>
+      <div class="hint">支持点击切换，也支持键盘 ← → / 数字 1-7</div>
+    </div>
+
+    <section class="deck">
+      <div class="hero">
+        <h1>Arachne 项目结构 · 极简投屏版</h1>
+        <p>只保留 6 个最值得讲的节点 + 1 个总览页。每一页只回答一个问题：这个文件为什么存在，它在系统里到底值钱在哪里。</p>
+      </div>
+
+      <div id="chapterBar" class="chapter-bar"></div>
+
+      <div class="stage">
+        <section class="slide">
+          <div>
+            <div class="meta">
+              <div id="slideIndex" class="index">0</div>
+              <span id="slideTag" class="tag tag-core">overview</span>
+              <span id="slidePath" class="path">/data/arachne</span>
+            </div>
+            <h2 id="slideTitle">Arachne 项目总览</h2>
+            <p id="slideSummary" class="summary"></p>
+
+            <div class="talk-line">
+              <strong>现场一句话讲法</strong>
+              <p id="slideTalk"></p>
+            </div>
+
+            <div class="bullet-wrap">
+              <div class="bullet-card">
+                <strong>它负责什么</strong>
+                <p id="bulletRole"></p>
+              </div>
+              <div class="bullet-card">
+                <strong>为什么重要</strong>
+                <p id="bulletWhy"></p>
+              </div>
+              <div class="bullet-card">
+                <strong>应该怎么用它讲</strong>
+                <p id="bulletUse"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="control-group">
+              <button id="prevBtn" class="control-btn" type="button">上一页</button>
+              <button id="nextBtn" class="control-btn" type="button">下一页</button>
+            </div>
+            <div class="control-group">
+              <button id="fullscreenBtn" class="control-btn" type="button">全屏</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sidepanel">
+          <div class="mini-card">
+            <h3>推荐讲法顺序</h3>
+            <ul>
+              <li>先讲 `CLAUDE.md`：蜂王是谁</li>
+              <li>再讲 `build-and-run.md`：硬约束是什么</li>
+              <li>再讲 `rate-limits.md`：事故如何变护栏</li>
+              <li>再讲 `scheduler.py`：系统怎么持续运转</li>
+              <li>再讲 `handoff.md`：为什么它能被接手</li>
+              <li>最后讲 `dashboard.py`：人如何接管系统</li>
+            </ul>
+          </div>
+
+          <div class="mini-card">
+            <h3>分享主轴</h3>
+            <div class="formula">Agent = Model + Harness</div>
+            <p>这里重点讲 Harness：不是证明模型多强，而是证明一套合理的知识、约束、恢复与反馈机制，怎样让系统长期做对。</p>
+          </div>
+
+          <div class="mini-card">
+            <h3>如果时间不够</h3>
+            <p>只讲第 2、3、4、5、6、7 页即可。总览页 20 秒带过，重点留给“约束、红线、调度、交接、控制台”这条主线。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const slides = [
+      {
+        key: "overview",
+        step: "0",
+        tag: "overview",
+        tagClass: "tag-core",
+        path: "/data/arachne",
+        nav: "总览",
+        navNote: "先给听众一张地图",
+        title: "Arachne 项目总览",
+        summary: "这个仓库不是一堆爬虫脚本，而是一套完整的 Harness：蜂王怎么工作、平台知识怎么积累、工蜂怎么执行、系统怎么恢复、人在什么地方接管，全部都有明确位置。",
+        talk: "这不是在看源码目录，而是在看一套 Agent 系统是怎样被工程化的。",
+        role: "把总纲、知识、执行、状态、可视化统一放进一个可以持续运行的系统。",
+        why: "因为 Arachne 追求的不是“一次跑通”，而是“长期能跑、出错能接、经验能沉淀”。",
+        use: "先讲四层：总纲、知识、执行、状态。给听众地图，再进细节。"
+      },
+      {
+        key: "claude",
+        step: "1",
+        tag: "core",
+        tagClass: "tag-core",
+        path: "CLAUDE.md",
+        nav: "CLAUDE.md",
+        navNote: "蜂王总纲",
+        title: "蜂王总纲",
+        summary: "`CLAUDE.md` 定义这个 Agent 不是普通聊天模型，而是一个要调度工蜂、遵守硬约束、按模式工作的蜂王。",
+        talk: "一句话就够：这不是 README，这是蜂王宪法。",
+        role: "规定身份、工作方式和最高优先级规则。",
+        why: "没有它，模型只会把仓库当普通代码库，不会把自己当成系统调度者。",
+        use: "用它回答第一个问题：为什么 Arachne 不是让 Agent 自由发挥。"
+      },
+      {
+        key: "build",
+        step: "2",
+        tag: "knowledge",
+        tagClass: "tag-knowledge",
+        path: "workbase/build-and-run.md",
+        nav: "build-and-run",
+        navNote: "硬约束与恢复",
+        title: "执行规范与恢复手册",
+        summary: "这个文件规定怎样写脚本、怎样派工蜂、怎样逐条落盘、怎样设计退出码和恢复逻辑。它把高代价规则从“建议”变成“纪律”。",
+        talk: "这是把 Prompt 变成 Harness 的关键文件。",
+        role: "定义执行层的硬约束与恢复原则。",
+        why: "如果这些规则只放在提示词里，模型和人都可能偷懒；写成系统规范后，稳定性会高很多。",
+        use: "重点讲三件事：CDP、禁 API、逐条落盘。"
+      },
+      {
+        key: "rateLimits",
+        step: "3",
+        tag: "knowledge",
+        tagClass: "tag-knowledge",
+        path: "platforms/xiaohongshu_pgy/rate-limits.md",
+        nav: "rate-limits",
+        navNote: "频率红线",
+        title: "频率红线与风控记忆",
+        summary: "这里存的是“血的教训”：什么并发会触发风控、什么冷却时间才够、什么时候必须停手。它不是备注，而是系统刹车系统。",
+        talk: "把它讲成刹车踏板：模型再聪明，也不能越过红线。",
+        role: "把风控经验变成可复用的系统约束。",
+        why: "网页自动化里最贵的失败常常不是代码错，而是频率错、账号废、代理废。",
+        use: "用它讲“事故如何变成护栏”，这会让 Harness 的价值最容易被听懂。"
+      },
+      {
+        key: "scheduler",
+        step: "4",
+        tag: "runtime",
+        tagClass: "tag-runtime",
+        path: "scripts/ops/scheduler.py",
+        nav: "scheduler.py",
+        navNote: "后台心跳",
+        title: "后台调度器",
+        summary: "`scheduler.py` 让巡检和自省从“偶尔手动执行”变成“按时间自动执行”。系统不只会对话，还会在后台自己回来检查现场。",
+        talk: "一句话：`hive.py` 是底盘，`scheduler.py` 是心跳。",
+        role: "给系统加上时间维度和后台心跳。",
+        why: "长任务不可能全靠人盯；没有调度器，系统就只是一次性助手。",
+        use: "这是讲 Feedback Loop 最好的切口。"
+      },
+      {
+        key: "handoff",
+        step: "5",
+        tag: "state",
+        tagClass: "tag-state",
+        path: "tasks/xiaohongshu_pgy/handoff.md",
+        nav: "handoff.md",
+        navNote: "交接记录",
+        title: "交接记录",
+        summary: "`handoff.md` 记录任务跑到了哪、什么问题还没解决、下次巡检要注意什么。它解决的不是“第一次能不能跑”，而是“中断之后还能不能接住”。",
+        talk: "一句话：它让系统不仅会工作，还会交班。",
+        role: "提供跨会话、跨人、跨轮次连续性。",
+        why: "很多自动化系统不是不会跑，而是中断后没人知道现场发生了什么。",
+        use: "如果只展示一个“系统成熟度”文件，我建议就是它。"
+      },
+      {
+        key: "dashboard",
+        step: "6",
+        tag: "ui",
+        tagClass: "tag-ui",
+        path: "dashboard.py",
+        nav: "dashboard.py",
+        navNote: "人类控制台",
+        title: "可视化控制台",
+        summary: "`dashboard.py` 把工蜂状态、调度器状态、HOLD 状态、浏览器状态做成界面，让系统不仅能自动跑，还能被人看见、暂停和接管。",
+        talk: "把它讲成驾驶舱：不是自动驾驶一切，而是人能随时介入。",
+        role: "把后台系统翻译成可操作、可观测的人类界面。",
+        why: "Arachne 强调“人能接手系统”；没有控制台，很多状态只能藏在 JSON 和日志里。",
+        use: "收尾时讲它最好，因为它把“系统可控”这件事具象化了。"
+      }
+    ];
+
+    let current = 0;
+
+    const chapterBar = document.getElementById('chapterBar');
+    const slideIndex = document.getElementById('slideIndex');
+    const slideTag = document.getElementById('slideTag');
+    const slidePath = document.getElementById('slidePath');
+    const slideTitle = document.getElementById('slideTitle');
+    const slideSummary = document.getElementById('slideSummary');
+    const slideTalk = document.getElementById('slideTalk');
+    const bulletRole = document.getElementById('bulletRole');
+    const bulletWhy = document.getElementById('bulletWhy');
+    const bulletUse = document.getElementById('bulletUse');
+
+    function buildNav() {
+      slides.forEach((slide, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chapter-btn';
+        button.dataset.index = index;
+        button.innerHTML = `<strong>${slide.step}</strong><span>${slide.nav}</span><span style="margin-top:4px;color:var(--muted);font-size:12px;line-height:1.4;display:block;">${slide.navNote}</span>`;
+        button.addEventListener('click', () => go(index));
+        chapterBar.appendChild(button);
+      });
+    }
+
+    function render() {
+      const slide = slides[current];
+      slideIndex.textContent = slide.step;
+      slideTag.textContent = slide.tag;
+      slideTag.className = `tag ${slide.tagClass}`;
+      slidePath.textContent = slide.path;
+      slideTitle.textContent = slide.title;
+      slideSummary.textContent = slide.summary;
+      slideSummary.style.animation = 'none';
+      void slideSummary.offsetWidth;
+      slideSummary.style.animation = 'fadeIn 180ms ease forwards';
+      slideTalk.textContent = slide.talk;
+      bulletRole.textContent = slide.role;
+      bulletWhy.textContent = slide.why;
+      bulletUse.textContent = slide.use;
+
+      [...chapterBar.children].forEach((btn, index) => {
+        btn.classList.toggle('active', index === current);
+      });
+    }
+
+    function go(index) {
+      current = (index + slides.length) % slides.length;
+      render();
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => go(current - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => go(current + 1));
+    document.getElementById('fullscreenBtn').addEventListener('click', async () => {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        await document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') go(current - 1);
+      if (event.key === 'ArrowRight') go(current + 1);
+      const num = Number(event.key);
+      if (Number.isInteger(num) && num >= 1 && num <= slides.length) {
+        go(num - 1);
+      }
+    });
+
+    buildNav();
+    render();
+  </script>
+</body>
+</html>

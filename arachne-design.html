@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arachne 架构设计 — 蜂群智能与渐进式知识系统</title>
+  <style>
+    :root {
+      --bg: #f5f1ea;
+      --panel: #fffdf8;
+      --panel-soft: #f8f4ec;
+      --text: #1d2935;
+      --muted: #5a6877;
+      --line: #ddd4c8;
+      --blue: #1f4d78;
+      --teal: #17656a;
+      --amber: #b86c1d;
+      --rose: #9b4e59;
+      --gold: #a67c2e;
+      --shadow: 0 20px 50px rgba(29, 41, 53, 0.08);
+      --shadow-sm: 0 4px 12px rgba(29, 41, 53, 0.06);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      --font-serif: "Source Serif 4", "Noto Serif SC", Georgia, serif;
+      --font-mono: "JetBrains Mono", "Fira Code", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background: linear-gradient(180deg, #f9f5ee 0%, var(--bg) 100%);
+      line-height: 1.7;
+    }
+
+    .page {
+      width: min(1200px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 64px;
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      padding: 48px 40px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(31,77,120,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      bottom: -40px;
+      left: -40px;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(184,108,29,0.05) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(31, 77, 120, 0.08);
+      color: var(--blue);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 16px 0 12px;
+      font-family: var(--font-serif);
+      font-size: clamp(32px, 4.5vw, 52px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .hero-subtitle {
+      margin: 0 0 28px;
+      max-width: 68ch;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    .hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .hero-tag .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-blue { background: var(--blue); }
+    .dot-teal { background: var(--teal); }
+    .dot-amber { background: var(--amber); }
+    .dot-rose { background: var(--rose); }
+
+    /* ===== SECTIONS ===== */
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      padding: 36px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .section-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .icon-blue { background: rgba(31,77,120,0.08); }
+    .icon-teal { background: rgba(23,101,106,0.08); }
+    .icon-amber { background: rgba(184,108,29,0.08); }
+    .icon-rose { background: rgba(155,78,89,0.08); }
+
+    .section-title {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+
+    .section-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 70ch;
+    }
+
+    /* ===== SWARM ARCHITECTURE ===== */
+    .swarm-diagram {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 8px;
+    }
+
+    .swarm-left {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .swarm-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Queen bee card */
+    .queen-card {
+      background: linear-gradient(135deg, rgba(31,77,120,0.04) 0%, rgba(31,77,120,0.01) 100%);
+      border: 1px solid rgba(31,77,120,0.12);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      position: relative;
+    }
+
+    .queen-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--blue);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .queen-name {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      margin: 0 0 8px;
+    }
+
+    .queen-desc {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0;
+      line-height: 1.7;
+    }
+
+    /* Connection line */
+    .connect-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .connect-line .line {
+      width: 2px;
+      height: 24px;
+      background: linear-gradient(180deg, var(--blue), var(--teal));
+      border-radius: 1px;
+      position: relative;
+    }
+
+    .connect-line .line::after {
+      content: "";
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 8px;
+      background: var(--teal);
+      border-radius: 50%;
+    }
+
+    /* Bee row */
+    .bee-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .bee-card {
+      flex: 1;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 16px 14px;
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .bee-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .bee-icon {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .bee-name {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    .bee-detail {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .bee-more {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      background: transparent;
+      border: 1.5px dashed var(--line);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* VNC monitor */
+    .vnc-box {
+      background: #1d2935;
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      color: #a8b5c4;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .vnc-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(168,181,196,0.15);
+    }
+
+    .vnc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .vnc-title {
+      color: #e8edf2;
+      font-weight: 600;
+    }
+
+    .vnc-log {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .vnc-log .ok { color: #4ade80; }
+    .vnc-log .warn { color: #fbbf24; }
+    .vnc-log .info { color: #60a5fa; }
+    .vnc-log .ts { color: #6b7b8e; margin-right: 8px; }
+
+    /* swarm features */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .feature-item {
+      display: flex;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel-soft);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+    }
+
+    .feature-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .feature-text h4 {
+      margin: 0 0 2px;
+      font-size: 14px;
+    }
+
+    .feature-text p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ===== KNOWLEDGE PROGRESSIVE DISCLOSURE ===== */
+    .knowledge-flow {
+      margin-top: 8px;
+    }
+
+    .knowledge-paths {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .path-card {
+      background: var(--panel-soft);
+      border: 2px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      transition: all 0.25s;
+      position: relative;
+    }
+
+    .path-card:hover {
+      border-color: var(--blue);
+      box-shadow: 0 8px 24px rgba(31,77,120,0.08);
+    }
+
+    .path-card.active {
+      border-color: var(--teal);
+      background: rgba(23,101,106,0.03);
+    }
+
+    .path-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .badge-fast { background: rgba(23,101,106,0.1); color: var(--teal); }
+    .badge-partial { background: rgba(184,108,29,0.1); color: var(--amber); }
+    .badge-new { background: rgba(31,77,120,0.1); color: var(--blue); }
+
+    .path-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+
+    .path-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* Knowledge layers */
+    .knowledge-layers {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    .k-layer {
+      padding: 22px 24px;
+      background: var(--panel-soft);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    .k-layer:last-child { border-bottom: none; }
+
+    .k-layer.platform { background: rgba(31,77,120,0.03); }
+    .k-layer.task { background: rgba(23,101,106,0.03); }
+    .k-layer.experience { background: rgba(184,108,29,0.03); }
+
+    .k-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .k-content h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+
+    .k-content p {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .k-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .k-tag {
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(29,41,53,0.05);
+      color: var(--muted);
+    }
+
+    /* File tree visual */
+    .file-tree {
+      background: #1d2935;
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.9;
+      color: #a8b5c4;
+      margin-top: 20px;
+    }
+
+    .file-tree .dir { color: #60a5fa; }
+    .file-tree .file { color: #e8edf2; }
+    .file-tree .comment { color: #6b7b8e; }
+    .file-tree .highlight { color: #4ade80; }
+
+    /* ===== INSPECTION ===== */
+    .inspection-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 8px;
+    }
+
+    .inspect-step {
+      display: flex;
+      gap: 20px;
+      position: relative;
+      padding-bottom: 24px;
+    }
+
+    .inspect-step:last-child { padding-bottom: 0; }
+
+    .inspect-step::before {
+      content: "";
+      position: absolute;
+      left: 19px;
+      top: 40px;
+      bottom: 0;
+      width: 2px;
+      background: var(--line);
+    }
+
+    .inspect-step:last-child::before { display: none; }
+
+    .step-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-body {
+      flex: 1;
+      padding-top: 4px;
+    }
+
+    .step-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 12px;
+      line-height: 1.6;
+    }
+
+    .step-box {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .step-box-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .mini-card {
+      text-align: center;
+      padding: 12px;
+      background: var(--panel);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+    }
+
+    .mini-card .val {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--blue);
+      font-family: var(--font-serif);
+    }
+
+    .mini-card .lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .recovery-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .recovery-table th,
+    .recovery-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .recovery-table th {
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(29,41,53,0.03);
+    }
+
+    .recovery-table td { color: var(--muted); }
+
+    .code-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(29,41,53,0.06);
+      color: var(--text);
+    }
+
+    /* ===== REFLECTION ===== */
+    .reflection-cycle {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ref-phase {
+      flex: 1;
+      min-width: 180px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      text-align: center;
+    }
+
+    .ref-arrow {
+      font-size: 24px;
+      color: var(--line);
+      flex-shrink: 0;
+    }
+
+    .ref-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+    }
+
+    .ref-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+
+    .ref-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .reflection-output {
+      margin-top: 24px;
+      background: rgba(184,108,29,0.04);
+      border: 1px solid rgba(184,108,29,0.15);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+
+    .reflection-output h4 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--amber);
+    }
+
+    .changelog-preview {
+      background: #1d2935;
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.8;
+      color: #a8b5c4;
+    }
+
+    /* ===== WORKFLOW ===== */
+    .workflow-strip {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin-top: 8px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+
+    .wf-step {
+      flex: 1;
+      padding: 20px 18px;
+      background: var(--panel-soft);
+      border-right: 1px solid var(--line);
+      position: relative;
+      text-align: center;
+    }
+
+    .wf-step:last-child { border-right: none; }
+
+    .wf-step::after {
+      content: "→";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--muted);
+      z-index: 1;
+    }
+
+    .wf-step:last-child::after { display: none; }
+
+    .wf-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .wf-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    .wf-desc {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* ===== HOLD STATES ===== */
+    .hold-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .hold-card {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+    }
+
+    .hold-card.user { background: rgba(155,78,89,0.04); border-color: rgba(155,78,89,0.2); }
+    .hold-card.rate { background: rgba(184,108,29,0.04); border-color: rgba(184,108,29,0.2); }
+
+    .hold-card h4 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .hold-card p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .hold-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(29,41,53,0.06);
+    }
+
+    /* ===== MODES ===== */
+    .modes-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .mode-card {
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      border: 1.5px solid var(--line);
+      background: var(--panel);
+    }
+
+    .mode-card.chat { border-color: rgba(31,77,120,0.2); }
+    .mode-card.inspect { border-color: rgba(23,101,106,0.2); }
+    .mode-card.reflect { border-color: rgba(184,108,29,0.2); }
+
+    .mode-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .mode-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .mode-card.chat .mode-dot { background: var(--blue); }
+    .mode-card.inspect .mode-dot { background: var(--teal); }
+    .mode-card.reflect .mode-dot { background: var(--amber); }
+
+    .mode-name {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .mode-trigger {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-style: italic;
+    }
+
+    .mode-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 900px) {
+      .swarm-diagram { grid-template-columns: 1fr; }
+      .knowledge-paths { grid-template-columns: 1fr; }
+      .step-box-grid { grid-template-columns: 1fr; }
+      .workflow-strip { flex-direction: column; }
+      .wf-step { border-right: none; border-bottom: 1px solid var(--line); }
+      .wf-step::after { display: none; }
+      .modes-row { grid-template-columns: 1fr; }
+      .hold-grid { grid-template-columns: 1fr; }
+      .reflection-cycle { flex-direction: column; }
+      .ref-arrow { transform: rotate(90deg); }
+      .feature-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Subtle animations */
+    .bee-card, .path-card, .ref-phase, .mode-card, .wf-step {
+      animation: fadeInUp 0.5s ease-out both;
+    }
+
+    .bee-card:nth-child(1) { animation-delay: 0.05s; }
+    .bee-card:nth-child(2) { animation-delay: 0.1s; }
+    .bee-card:nth-child(3) { animation-delay: 0.15s; }
+    .path-card:nth-child(1) { animation-delay: 0.05s; }
+    .path-card:nth-child(2) { animation-delay: 0.1s; }
+    .path-card:nth-child(3) { animation-delay: 0.15s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-divider {
+      height: 1px;
+      background: var(--line);
+      margin: 32px 0;
+    }
+
+    .screenshot {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    .screenshot img {
+      width: 100%;
+      display: block;
+    }
+
+    .screenshot-caption {
+      padding: 10px 16px;
+      background: var(--panel-soft);
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <span class="eyebrow">Arachne Architecture</span>
+    <h1>蜂群智能 · 渐进知识 · 永续巡检</h1>
+    <p class="hero-subtitle">
+      Arachne 是一个以 Claude Code 为"蜂王"的蜂群爬虫系统。它不依赖 API 逆向，而是通过 CDP 连接真实浏览器、模拟真人点击来采集数据。三大核心设计让它能在长期任务中自我进化、自动运维：蜂群架构实现并行与可见性，渐进式知识库让系统越跑越懂每个平台，巡检与自省机制确保无人值守也能稳定推进。
+    </p>
+    <div class="hero-tags">
+      <span class="hero-tag"><span class="dot dot-blue"></span>Claude Code 蜂群</span>
+      <span class="hero-tag"><span class="dot dot-teal"></span>渐进式知识库</span>
+      <span class="hero-tag"><span class="dot dot-amber"></span>定时巡检</span>
+      <span class="hero-tag"><span class="dot dot-rose"></span>自省模式</span>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 1: SWARM ARCHITECTURE ===== -->
+  <section class="section">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon icon-blue">🐝</div>
+        <div>
+          <h2 class="section-title">一、Claude Code 蜂群架构</h2>
+          <p class="section-desc">蜂王负责策略与协调，工蜂负责执行。所有操作通过 VNC 可见，绝不使用 API 逆向。</p>
+        </div>
+      </div>
+
+      <div class="swarm-diagram">
+        <div class="swarm-left">
+          <!-- Queen -->
+          <div class="queen-card">
+            <div class="queen-label">Queen Bee / 蜂王</div>
+            <div class="queen-name">Claude Code</div>
+            <p class="queen-desc">
+              接收需求 → 读取知识库 → 规划任务 → 生成脚本 → 派遣工蜂 → 巡检自省<br>
+              不直接执行爬取，只做巡检与调度。
+            </p>
+          </div>
+
+          <div class="connect-line"><div class="line"></div></div>
+
+          <!-- Bee row 1 -->
+          <div class="bee-row">
+            <div class="bee-card">
+              <div class="bee-icon">🐝</div>
+              <div class="bee-name">Bee #1</div>
+              <div class="bee-detail">CDP:9302<br>页码 1-500</div>
+            </div>
+            <div class="bee-card">
+              <div class="bee-icon">🐝</div>
+              <div class="bee-name">Bee #2</div>
+              <div class="bee-detail">CDP:9303<br>页码 501-1000</div>
+            </div>
+            <div class="bee-card">
+              <div class="bee-icon">🐝</div>
+              <div class="bee-name">Bee #3</div>
+              <div class="bee-detail">CDP:9304<br>页码 1001-1500</div>
+            </div>
+            <div class="bee-more">… 动态扩容</div>
+          </div>
+
+          <div class="feature-grid">
+            <div class="feature-item">
+              <div class="feature-icon icon-teal">🔗</div>
+              <div class="feature-text">
+                <h4>CDP 连接</h4>
+                <p>工蜂通过 CDP 连接已有浏览器，复用登录态，禁止自行启动新浏览器</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon icon-amber">👁️</div>
+              <div class="feature-text">
+                <h4>VNC 可见</h4>
+                <p>所有点击操作对用户可见，像真人一样浏览、点击、翻页</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon icon-rose">⚠️</div>
+              <div class="feature-text">
+                <h4>无 API 逆向</h4>
+                <p>禁止拦截网络请求、构造签名、直接调用内部 API</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon icon-blue">📝</div>
+              <div class="feature-text">
+                <h4>逐条落盘</h4>
+                <p>爬一条、写一条，绝对禁止累积后批量写入，避免崩溃丢失数据</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="swarm-right">
+          <div class="vnc-box">
+            <div class="vnc-header">
+              <div class="vnc-dot"></div>
+              <span class="vnc-title">VNC 工蜂实时监控</span>
+            </div>
+            <div class="vnc-log">
+              <div><span class="ts">10:00:01</span><span class="info">[蜂#1]</span> 导航到 /blogger-detail/12345</div>
+              <div><span class="ts">10:00:03</span><span class="info">[蜂#1]</span> 等待元素 .blogger-name 加载完成</div>
+              <div><span class="ts">10:00:04</span><span class="ok">[蜂#1]</span> 提取字段: 名称=母婴博主A, 粉丝=12.5w</div>
+              <div><span class="ts">10:00:04</span><span class="ok">[蜂#1]</span> 逐条落盘 → detail_batch1.csv (row 47)</div>
+              <div><span class="ts">10:00:05</span><span class="info">[蜂#1]</span> 点击 .next-page-btn 翻页</div>
+              <div><span class="ts">10:00:07</span><span class="ok">[蜂#2]</span> 逐条落盘 → detail_batch1.csv (row 203)</div>
+              <div><span class="ts">10:00:12</span><span class="warn">[蜂#3]</span> 等待加载超时，重试第 1 次</div>
+              <div><span class="ts">10:00:18</span><span class="ok">[蜂#3]</span> 重试成功，逐条落盘 → detail_batch1.csv (row 198)</div>
+              <div><span class="ts">10:00:20</span><span class="info">[巡检]</span> 巡检启动，检查 3 只工蜂状态...</div>
+            </div>
+          </div>
+
+          <div style="padding: 16px; background: var(--panel-soft); border-radius: var(--radius-md); border: 1px solid var(--line);">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">任务层级</div>
+            <div style="font-family: var(--font-mono); font-size: 12px; color: var(--muted); line-height: 1.9;">
+              <div><span style="color: var(--blue);">├──</span> Mission / 大任务 — 一次用户需求 = 一个原子事件</div>
+              <div><span style="color: var(--blue);">│&nbsp;&nbsp;&nbsp;├──</span> Phase / 阶段 — 多阶段管道，后等前</div>
+              <div><span style="color: var(--blue);">│&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├──</span> Subtask / 子任务 — 按批次拆分</div>
+              <div><span style="color: var(--blue);">│&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└──</span> Bee / 工蜂 — runner 进程执行</div>
+              <div><span style="color: var(--blue);">└──</span> CSV 输出 — 所有工蜂追加到同一文件</div>
+            </div>
+          </div>
+
+          <div class="screenshot">
+            <img src="0888c179e0aa39c11878605317699429.jpg" alt="Arachne Dashboard 实际运行截图" />
+            <div class="screenshot-caption">Arachne Dashboard 实际运行：左侧任务列表（含进度、蜂数、输出文件），中间浏览器视图实时可见工蜂操作，下方对话界面直接调度</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 2: PROGRESSIVE KNOWLEDGE ===== -->
+  <section class="section">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon icon-teal">📚</div>
+        <div>
+          <h2 class="section-title">二、渐进式披露的知识库</h2>
+          <p class="section-desc">系统不是从零开始爬每个网站。它通过实测渐进式积累知识，越跑越懂每个平台。已知平台走快速路径，未知平台先构建知识库。</p>
+        </div>
+      </div>
+
+      <div class="knowledge-flow">
+        <!-- Three paths -->
+        <div class="knowledge-paths">
+          <div class="path-card active">
+            <span class="path-badge badge-fast">快速路径</span>
+            <div class="path-title">已知平台，覆盖需求</div>
+            <p class="path-desc">读取 site-map → 读取 rate-limits → 跳过勘察 → 直接规划任务</p>
+          </div>
+          <div class="path-card">
+            <span class="path-badge badge-partial">局部勘察</span>
+            <div class="path-title">已知平台，信息不足</div>
+            <p class="path-desc">读现有 site-map → 只勘察缺失页面 → 追加到知识库 → 然后规划</p>
+          </div>
+          <div class="path-card">
+            <span class="path-badge badge-new">新平台</span>
+            <div class="path-title">完全未知，需构建</div>
+            <p class="path-desc">Playwright 模拟操作 → 测试速率边界 → 产出 site-map + rate-limits → 才能规划任务</p>
+          </div>
+        </div>
+
+        <!-- Knowledge layers -->
+        <div class="knowledge-layers">
+          <div class="k-layer platform">
+            <div class="k-badge icon-blue">🌐</div>
+            <div class="k-content">
+              <h4>平台级知识库 — 越跑越懂</h4>
+              <p>每个平台一套知识，只增不改。发现新行为追加，网站改版时同步更新。</p>
+              <div class="k-meta">
+                <span class="k-tag">site-map.md — 网站地图、选择器、操作流程</span>
+                <span class="k-tag">rate-limits.md — 安全频率、限流阈值、冷却时间</span>
+              </div>
+            </div>
+          </div>
+          <div class="k-layer task">
+            <div class="k-badge icon-teal">📋</div>
+            <div class="k-content">
+              <h4>任务级交接 — 穿越会话的记忆</h4>
+              <p>每次会话结束前更新 handoff.md，下次会话接着用。记录当前状态、运行参数、账号战况、异常处理、下一步。</p>
+              <div class="k-meta">
+                <span class="k-tag">tasks/平台/mission_id/handoff.md</span>
+              </div>
+            </div>
+          </div>
+          <div class="k-layer experience">
+            <div class="k-badge icon-amber">✨</div>
+            <div class="k-content">
+              <h4>经验沉淀 — 自省模式产出</h4>
+              <p>自省模式每次运行后将发现记录到 reflect_changelog.md，形成跨会话的经验积累。</p>
+              <div class="k-meta">
+                <span class="k-tag">prompts/reflect_changelog.md</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- File tree -->
+        <div class="file-tree">
+          <div><span class="dir">platforms/</span></div>
+          <div>&nbsp;&nbsp;<span class="dir">├── xiaohongshu_pgy/</span>        <span class="comment"># 已研究透的平台</span></div>
+          <div>&nbsp;&nbsp;<span class="file">│&nbsp;&nbsp;&nbsp;├── site-map.md</span>      <span class="comment"># 页面位置、选择器、点击路径</span></div>
+          <div>&nbsp;&nbsp;<span class="file">│&nbsp;&nbsp;&nbsp;└── rate-limits.md</span>   <span class="comment"># 实测安全频率、限流阈值、冷却时间</span></div>
+          <div>&nbsp;&nbsp;<span class="dir">└── douyin/</span>             <span class="comment"># 另一平台...</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">├── site-map.md</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">└── rate-limits.md</span></div>
+          <div style="margin-top: 8px;"><span class="dir">tasks/</span></div>
+          <div>&nbsp;&nbsp;<span class="dir">└── xiaohongshu_pgy/</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">├── muying_detail/</span>    <span class="comment"># 某个大任务</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">│&nbsp;&nbsp;&nbsp;├── mission.json</span>   <span class="comment"># 任务元数据</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="highlight">│&nbsp;&nbsp;&nbsp;├── handoff.md</span>     <span class="comment"># 交接班记录 ← 穿越会话</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">│&nbsp;&nbsp;&nbsp;├── bee_001.json</span>   <span class="comment"># 工蜂任务配置</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">│&nbsp;&nbsp;&nbsp;└── data.csv</span>       <span class="comment"># 逐条落盘的输出</span></div>
+        </div>
+
+        <div class="screenshot">
+          <img src="企业微信截图_dec35703-2602-4316-9580-db92eed5b6db.png" alt="Playwright 勘察与数据产出" />
+          <div class="screenshot-caption">实际勘察与产出：左侧为爬取到的结构化数据表格，右侧为 Chrome DevTools Network 面板——观察页面请求行为以辅助定位数据 DOM，绝不拦截或逆向 API</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 3: INSPECTION ===== -->
+  <section class="section">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon icon-amber">🔍</div>
+        <div>
+          <h2 class="section-title">三、长期任务的巡检机制</h2>
+          <p class="section-desc">百万级任务可能跑数小时甚至数天。巡检每 10 分钟自动触发，无需用户守着。能自己解决的问题绝对不找用户。</p>
+        </div>
+      </div>
+
+      <div class="inspection-flow">
+        <div class="inspect-step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">scheduler.py 定时触发</div>
+            <p class="step-desc">每 10 分钟自动调用，独立于 Claude Code 对话。预算 $2，日志落盘到 logs/inspect/。</p>
+            <div class="step-box">
+              <div class="step-box-grid">
+                <div class="mini-card">
+                  <div class="val">10min</div>
+                  <div class="lbl">巡检间隔</div>
+                </div>
+                <div class="mini-card">
+                  <div class="val">$2</div>
+                  <div class="lbl">单次预算</div>
+                </div>
+                <div class="mini-card">
+                  <div class="val">∞</div>
+                  <div class="lbl">持续时间</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inspect-step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">读取知识库 + 任务交接</div>
+            <p class="step-desc">巡检先读取平台级知识库和任务级 handoff.md，了解平台特性和当前任务状态，再执行检查。</p>
+          </div>
+        </div>
+
+        <div class="inspect-step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">检查蜂群状态</div>
+            <p class="step-desc">python scripts/common/hive.py check — 查看所有工蜂的进程状态、进度、日志。</p>
+          </div>
+        </div>
+
+        <div class="inspect-step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">自动异常恢复</div>
+            <p class="step-desc">根据退出码判断问题类型，自动采取对应措施。状态不一致时标记 [NEEDS_HUMAN]，永不自动恢复。</p>
+            <div class="step-box" style="padding: 0; overflow: hidden;">
+              <table class="recovery-table">
+                <thead>
+                  <tr><th>退出码</th><th>含义</th><th>巡检行为</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><span class="code-tag">0</span></td><td>成功</td><td>标记 completed</td></tr>
+                  <tr><td><span class="code-tag">1</span></td><td>登录过期</td><td>切换账号重启</td></tr>
+                  <tr><td><span class="code-tag">2</span></td><td>参数错误</td><td>标记 failed</td></tr>
+                  <tr><td><span class="code-tag">3</span></td><td>限流</td><td>等待冷却后重启</td></tr>
+                  <tr><td><span class="code-tag">4</span></td><td>状态不一致</td><td><strong>永不自动恢复</strong>，标记 [NEEDS_HUMAN]</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="inspect-step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <div class="step-title">阶段推进判断</div>
+            <p class="step-desc">当前阶段全部 completed → 规划下一阶段。当前阶段有 failed 且重启次数达上限 → 找用户。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div style="font-size: 15px; font-weight: 600; margin-bottom: 12px;">中止态（Hold）— 灵活控制而不停机</div>
+      <div class="hold-grid">
+        <div class="hold-card user">
+          <h4 style="color: var(--rose);">🚫 用户挂起 user:</h4>
+          <p>磁盘清理、代理调整、人工干预。巡检永远不删除，只有用户 rm 才能解除。</p>
+          <span class="hold-tag">echo "user: 磁盘清理中" > tasks/HOLD</span>
+        </div>
+        <div class="hold-card rate">
+          <h4 style="color: var(--amber);">⏳ 限流挂起 ratelimit:</h4>
+          <p>全面限流，防止浪费重启预算。巡检判断冷却时间足够后自动解除。</p>
+          <span class="hold-tag">echo "ratelimit: 2026-04-22T07:26:00" > tasks/xhs/HOLD</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 4: REFLECTION ===== -->
+  <section class="section">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon icon-rose">🤔</div>
+        <div>
+          <h2 class="section-title">四、自省模式 — 跨会话的经验沉淀</h2>
+          <p class="section-desc">自省不是反思错误，而是主动归纳。定时回顾巡检日志、任务输出和平台变化，将隐性知识转化为显性经验。</p>
+        </div>
+      </div>
+
+      <div class="reflection-cycle">
+        <div class="ref-phase">
+          <div class="ref-icon">📋</div>
+          <div class="ref-title">收集记录</div>
+          <p class="ref-desc">读取巡检日志、任务输出、平台知识库，获取实际运行数据</p>
+        </div>
+        <div class="ref-arrow">→</div>
+        <div class="ref-phase">
+          <div class="ref-icon">🔍</div>
+          <div class="ref-title">模式识别</div>
+          <p class="ref-desc">识别重复出现的异常模式、平台变化趋势、参数调整效果</p>
+        </div>
+        <div class="ref-arrow">→</div>
+        <div class="ref-phase">
+          <div class="ref-icon">✅</div>
+          <div class="ref-title">经验凝练</div>
+          <p class="ref-desc">产出可复用的经验条目，记录到 reflect_changelog.md</p>
+        </div>
+        <div class="ref-arrow">→</div>
+        <div class="ref-phase">
+          <div class="ref-icon">🔄</div>
+          <div class="ref-title">下次循环</div>
+          <p class="ref-desc">下次自省时叠加在旧记录上，形成复利式经验增长</p>
+        </div>
+      </div>
+
+      <div class="reflection-output">
+        <h4>产出示例 — prompts/reflect_changelog.md</h4>
+        <div class="changelog-preview">
+          <div><span style="color:#6b7b8e;"># 2026-04-28 自省记录</span></div>
+          <div style="margin-top: 6px;"><span style="color:#6b7b8e;">## 发现</span></div>
+          <div><span style="color:#4ade80;">+</span> 小红书博主详情页的粉丝数显示从 &quot;12.5w&quot; 改为 &quot;12.5万&quot;，脚本需兼容两种格式</div>
+          <div><span style="color:#4ade80;">+</span> 当前安全间隔 5s 在高峰期仍有限流风险，建议日间 7s 、夜间 5s</div>
+          <div><span style="color:#fbbf24;">~</span> 登录过期后自动切换账号已验证可行，平均恢复时间 45s</div>
+          <div style="margin-top: 6px;"><span style="color:#6b7b8e;">## 改进措施</span></div>
+          <div><span style="color:#4ade80;">+</span> 脚本增加 fan_count 字段的正则提取，兼容 &quot;w&quot;/&quot;万&quot;/纯数字</div>
+          <div><span style="color:#4ade80;">+</span> 建议在 rate-limits.md 追加高峰期策略条目</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 5: THREE MODES ===== -->
+  <section class="section">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon icon-blue">🎯</div>
+        <div>
+          <h2 class="section-title">五、三种工作模式</h2>
+          <p class="section-desc">蜂王的工作模式由用户意图决定，不可自行切换。对话是默认状态，巡检和自省需用户明确指令。</p>
+        </div>
+      </div>
+
+      <div class="modes-row">
+        <div class="mode-card chat">
+          <div class="mode-header">
+            <div class="mode-dot"></div>
+            <h4 class="mode-name">Chat 模式</h4>
+          </div>
+          <p class="mode-trigger">默认状态 — 用户说什么就做什么</p>
+          <p class="mode-desc">只说话，不主动巡检、不读 hive.json。用户问答、讨论方案、修改代码均在此模式。不主动扩大范围。</p>
+        </div>
+        <div class="mode-card inspect">
+          <div class="mode-header">
+            <div class="mode-dot"></div>
+            <h4 class="mode-name">巡检模式</h4>
+          </div>
+          <p class="mode-trigger">用户说"巡检"、"检查一下"、"看看工蜂状态"</p>
+          <p class="mode-desc">读知识库 → 执行 hive.py check → 按 inspect.md 约束巡检 → 报告结果、处理异常。对话中手动触发。</p>
+        </div>
+        <div class="mode-card reflect">
+          <div class="mode-header">
+            <div class="mode-dot"></div>
+            <h4 class="mode-name">自省模式</h4>
+          </div>
+          <p class="mode-trigger">用户说"自省"、"反思"、"回顾" 或 scheduler 定时触发</p>
+          <p class="mode-desc">按 reflect.md 约束执行 → 产出写入 reflect_changelog.md。可配置间隔模式（每 N 分钟）或每日固定时间。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION 6: WORKFLOW ===== -->
+  <section class="section">
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-icon icon-teal">📅</div>
+        <div>
+          <h2 class="section-title">六、核心工作流</h2>
+          <p class="section-desc">从需求到输出的完整闭环。每一步都有知识库的参与和硬性约束。</p>
+        </div>
+      </div>
+
+      <div class="workflow-strip">
+        <div class="wf-step">
+          <div class="wf-icon">📢</div>
+          <div class="wf-title">需求</div>
+          <p class="wf-desc">用户提出爬取/自动化需求</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">📚</div>
+          <div class="wf-title">读知识库</div>
+          <p class="wf-desc">site-map + rate-limits 必读</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">🗺️</div>
+          <div class="wf-title">判断路径</div>
+          <p class="wf-desc">快速/局部/新平台</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">📝</div>
+          <div class="wf-title">规划拆分</div>
+          <p class="wf-desc">Mission → Phase → Subtask → Bee</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">💻</div>
+          <div class="wf-title">生成脚本</div>
+          <p class="wf-desc">基于 site-map，次次独立</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">🐝</div>
+          <div class="wf-title">派遣工蜂</div>
+          <p class="wf-desc">CDP 连接，VNC 可见</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">🔄</div>
+          <div class="wf-title">巡检自省</div>
+          <p class="wf-desc">10min 巡检 + 定时自省</p>
+        </div>
+        <div class="wf-step">
+          <div class="wf-icon">📊</div>
+          <div class="wf-title">交付</div>
+          <p class="wf-desc">CSV 数据 / 操作日志</p>
+        </div>
+      </div>
+
+      <div class="screenshot">
+        <img src="企业微信截图_237a021c-b69e-41de-98f1-12b209370d81.png" alt="数据交付与 DevTools 验证" />
+        <div class="screenshot-caption">交付验证：左侧为最终产出的结构化数据（博主列表含昵称、ID、性别、地区等字段），右侧为 DevTools 面板——用于勘察阶段验证数据加载行为，非运行时逆向</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <section class="section" style="margin-bottom: 0;">
+    <div class="section-card" style="text-align: center; padding: 32px;">
+      <p style="margin: 0; color: var(--muted); font-size: 14px;">
+        Arachne — 以蜂群智能驱动的可见、可进化、可自治的爬虫系统
+      </p>
+    </div>
+  </section>
+
+</div>
+
+</body>
+</html>

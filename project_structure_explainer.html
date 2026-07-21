@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arachne 项目结构讲解版</title>
+  <style>
+    :root {
+      --bg: #f5f1ea;
+      --panel: #fffdf8;
+      --panel-soft: #f8f4ec;
+      --text: #1d2935;
+      --muted: #5a6877;
+      --line: #ddd4c8;
+      --blue: #1f4d78;
+      --teal: #17656a;
+      --amber: #b86c1d;
+      --rose: #9b4e59;
+      --shadow: 0 20px 50px rgba(29, 41, 53, 0.08);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+      --font-serif: "Source Serif 4", "Noto Serif SC", serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background: linear-gradient(180deg, #f9f5ee 0%, var(--bg) 100%);
+    }
+
+    .page {
+      width: min(1280px, calc(100vw - 28px));
+      margin: 18px auto 28px;
+    }
+
+    .hero {
+      padding: 26px 28px;
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(31, 77, 120, 0.08);
+      color: var(--blue);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 12px 0 8px;
+      font-family: var(--font-serif);
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 70ch;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 15px;
+    }
+
+    .route {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .route-card {
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 14px 14px 12px;
+    }
+
+    .route-card strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .route-card b {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 18px;
+      font-family: var(--font-serif);
+    }
+
+    .route-card span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sidebar,
+    .main {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 18px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .search {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+      margin-bottom: 14px;
+    }
+
+    .legend {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .group + .group { margin-top: 14px; }
+
+    .group-title {
+      margin: 0 0 8px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .node-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .node-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      border-radius: 14px;
+      padding: 12px 12px 11px;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .node-btn:hover {
+      transform: translateY(-1px);
+      border-color: #cbbba7;
+      background: #fbf7ef;
+    }
+
+    .node-btn.active {
+      border-color: rgba(31, 77, 120, 0.35);
+      background: linear-gradient(135deg, rgba(31, 77, 120, 0.12), rgba(255,255,255,0.88));
+    }
+
+    .node-path {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-all;
+    }
+
+    .node-note {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .hidden { display: none !important; }
+
+    .main {
+      padding: 24px;
+      min-height: 780px;
+    }
+
+    .topline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: 1px solid transparent;
+    }
+
+    .chip-core { background: rgba(31, 77, 120, 0.1); color: var(--blue); border-color: rgba(31, 77, 120, 0.18); }
+    .chip-knowledge { background: rgba(23, 101, 106, 0.1); color: var(--teal); border-color: rgba(23, 101, 106, 0.18); }
+    .chip-runtime { background: rgba(184, 108, 29, 0.1); color: var(--amber); border-color: rgba(184, 108, 29, 0.18); }
+    .chip-state { background: rgba(155, 78, 89, 0.1); color: var(--rose); border-color: rgba(155, 78, 89, 0.18); }
+    .chip-ui { background: rgba(88, 97, 110, 0.1); color: #4f5d70; border-color: rgba(88, 97, 110, 0.18); }
+
+    .path {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 3vw, 40px);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    .summary {
+      margin: 14px 0 20px;
+      color: var(--text);
+      font-size: 17px;
+      line-height: 1.8;
+      max-width: 62ch;
+      opacity: 0;
+      transform: translateY(6px);
+      animation: fadeIn 180ms ease forwards;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .info-card {
+      padding: 16px 16px 15px;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .info-card strong {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .info-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .wide {
+      margin-top: 12px;
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .wide strong {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .wide ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 14px;
+    }
+
+    .wide li + li { margin-top: 6px; }
+
+    .related {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .related button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+    }
+
+    .related button:hover { border-color: #cbbba7; }
+
+    .side-note {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(31, 77, 120, 0.08), rgba(255,255,255,0.88));
+      border: 1px solid rgba(31, 77, 120, 0.14);
+    }
+
+    .side-note strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    .side-note p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .main { min-height: 0; }
+    }
+
+    @media (max-width: 760px) {
+      .page { width: min(100vw - 14px, 1280px); margin-top: 8px; }
+      .hero, .sidebar, .main { padding-left: 16px; padding-right: 16px; }
+      .route, .info-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 28px; }
+      h2 { font-size: 28px; }
+      .summary { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <span class="eyebrow">Readable View</span>
+      <h1>Arachne 项目结构讲解版</h1>
+      <p>这版专门为“现场讲项目”做了简化：左边只保留关键文件，右边不展示源码，而是解释这个文件为什么存在、它在系统里负责什么、分享时应该怎么讲它。</p>
+      <div class="route">
+        <div class="route-card"><strong>Step 1</strong><b>先讲总纲</b><span>从 `CLAUDE.md` 讲“蜂王”是什么。</span></div>
+        <div class="route-card"><strong>Step 2</strong><b>再讲知识</b><span>讲 `workbase/` 和 `platforms/` 如何给 Agent 提供上下文。</span></div>
+        <div class="route-card"><strong>Step 3</strong><b>再讲执行</b><span>讲 `scripts/`、`scheduler.py`、`inspect.md` 怎样让系统持续运转。</span></div>
+        <div class="route-card"><strong>Step 4</strong><b>最后讲状态</b><span>讲 `tasks/`、`handoff.md`、`dashboard.py` 如何让系统可恢复、可交接。</span></div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="sidebar">
+        <input id="search" class="search" type="search" placeholder="搜索：scheduler / handoff / rate-limits" />
+        <p class="legend">推荐顺序：`CLAUDE.md` → `workbase/build-and-run.md` → `platforms/.../rate-limits.md` → `scripts/ops/scheduler.py` → `tasks/.../handoff.md` → `dashboard.py`</p>
+
+        <div class="group" data-group>
+          <h3 class="group-title">总纲与入口</h3>
+          <div class="node-list">
+            <button class="node-btn active" data-node="root"><span class="node-path">/data/arachne</span><span class="node-note">项目总览，适合开场</span></button>
+            <button class="node-btn" data-node="claude"><span class="node-path">CLAUDE.md</span><span class="node-note">蜂王总纲与硬约束</span></button>
+            <button class="node-btn" data-node="dashboard"><span class="node-path">dashboard.py</span><span class="node-note">人类控制台与可视化面板</span></button>
+          </div>
+        </div>
+
+        <div class="group" data-group>
+          <h3 class="group-title">知识层</h3>
+          <div class="node-list">
+            <button class="node-btn" data-node="scout"><span class="node-path">workbase/scout-and-plan.md</span><span class="node-note">勘察、规划、拆任务</span></button>
+            <button class="node-btn" data-node="build"><span class="node-path">workbase/build-and-run.md</span><span class="node-note">执行规范、恢复与约束</span></button>
+            <button class="node-btn" data-node="siteMap"><span class="node-path">platforms/xiaohongshu_pgy/site-map.md</span><span class="node-note">页面地图与操作路径</span></button>
+            <button class="node-btn" data-node="rateLimits"><span class="node-path">platforms/xiaohongshu_pgy/rate-limits.md</span><span class="node-note">频率红线与风控记忆</span></button>
+            <button class="node-btn" data-node="reflect"><span class="node-path">prompts/reflect.md</span><span class="node-note">自省与知识增长剧本</span></button>
+          </div>
+        </div>
+
+        <div class="group" data-group>
+          <h3 class="group-title">执行层</h3>
+          <div class="node-list">
+            <button class="node-btn" data-node="browserPy"><span class="node-path">scripts/common/browser.py</span><span class="node-note">CDP 连接公共层</span></button>
+            <button class="node-btn" data-node="runner"><span class="node-path">scripts/common/runner.py</span><span class="node-note">工蜂进程入口</span></button>
+            <button class="node-btn" data-node="hive"><span class="node-path">scripts/common/hive.py</span><span class="node-note">蜂群注册、巡检、恢复</span></button>
+            <button class="node-btn" data-node="scheduler"><span class="node-path">scripts/ops/scheduler.py</span><span class="node-note">定时触发巡检与自省</span></button>
+            <button class="node-btn" data-node="inspect"><span class="node-path">prompts/inspect.md</span><span class="node-note">后台巡检动作清单</span></button>
+          </div>
+        </div>
+
+        <div class="group" data-group>
+          <h3 class="group-title">状态层</h3>
+          <div class="node-list">
+            <button class="node-btn" data-node="profiles"><span class="node-path">data/browser_profiles.json</span><span class="node-note">浏览器资源注册表</span></button>
+            <button class="node-btn" data-node="mission"><span class="node-path">tasks/.../mission.json</span><span class="node-note">一次用户需求的任务对象</span></button>
+            <button class="node-btn" data-node="bee"><span class="node-path">tasks/.../detail_001.json</span><span class="node-note">单只工蜂任务卡</span></button>
+            <button class="node-btn" data-node="handoff"><span class="node-path">tasks/xiaohongshu_pgy/handoff.md</span><span class="node-note">交接记录，最适合讲成熟度</span></button>
+            <button class="node-btn" data-node="hold"><span class="node-path">tasks/xiaohongshu_pgy/HOLD</span><span class="node-note">暂停信号，告诉系统该停手</span></button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="topline">
+          <span id="kind" class="chip chip-core">root</span>
+          <span id="path" class="path">/data/arachne</span>
+        </div>
+        <h2 id="title">Arachne 项目总览</h2>
+        <p id="summary" class="summary"></p>
+
+        <div class="info-grid">
+          <div class="info-card"><strong>它在系统里的职责</strong><p id="role"></p></div>
+          <div class="info-card"><strong>为什么要有它</strong><p id="why"></p></div>
+          <div class="info-card"><strong>什么时候该打开它</strong><p id="when"></p></div>
+          <div class="info-card"><strong>分享时怎么讲最顺</strong><p id="talk"></p></div>
+        </div>
+
+        <div class="wide">
+          <strong>这类文件最值得讲的点</strong>
+          <ul id="points"></ul>
+        </div>
+
+        <div class="wide">
+          <strong>相关节点</strong>
+          <div id="related" class="related"></div>
+        </div>
+
+        <div class="side-note">
+          <strong>这页的使用建议</strong>
+          <p>如果你是拿来投屏讲，建议不要从上到下全点一遍，而是只讲 6 个节点：`CLAUDE.md`、`workbase/build-and-run.md`、`platforms/.../rate-limits.md`、`scripts/ops/scheduler.py`、`tasks/.../handoff.md`、`dashboard.py`。这样最清楚，也最有节奏。</p>
+        </div>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    const docs = {
+      root: {
+        kind: "root",
+        chip: "chip-core",
+        path: "/data/arachne",
+        title: "Arachne 项目总览",
+        summary: "这个仓库不是单个爬虫脚本集合，而是一套把 Agent 工作方式、平台知识、执行脚本、后台调度和任务现场放在一起的 Harness。你可以把它理解为：蜂王怎么想、工蜂怎么跑、系统怎么恢复，全部都在这个目录结构里被显性化了。",
+        role: "把知识、约束、执行、恢复、可观测性统一收纳成一套系统。",
+        why: "因为 Arachne 的重点不是“一次跑通”，而是“长期能跑、出错能接、经验能沉淀”。",
+        when: "开场时先点它，用来告诉听众：我们接下来不是看源码细节，而是在看一套系统结构。",
+        talk: "先讲四层：总纲、知识、执行、状态。这样听众马上有地图。",
+        points: [
+          "`CLAUDE.md` 定义蜂王规则。",
+          "`workbase/` 和 `platforms/` 组成知识层。",
+          "`scripts/` 和 `prompts/` 组成执行与巡检层。",
+          "`data/`、`tasks/`、`dashboard.py` 组成状态与接管层。"
+        ],
+        related: ["claude", "build", "scheduler", "handoff", "dashboard"]
+      },
+      claude: {
+        kind: "core",
+        chip: "chip-core",
+        path: "CLAUDE.md",
+        title: "蜂王总纲",
+        summary: "`CLAUDE.md` 是给 Claude Code 看的总纲。它定义这个 Agent 不是一个自由发挥的聊天模型，而是一个要调度工蜂、遵守硬约束、按模式工作的蜂王。",
+        role: "规定身份、工作方式和最高优先级规则。",
+        why: "没有它，模型只会把仓库当成普通代码库，不会把自己当成系统调度者。",
+        when: "当你要解释“为什么 Arachne 不是让 Agent 自由发挥”时，第一个打开它。",
+        talk: "一句话就够：这不是 README，这是蜂王宪法。",
+        points: [
+          "定义必须通过工蜂 + 脚本执行任务。",
+          "定义必须使用已有浏览器的 CDP 连接。",
+          "定义禁止 API/逆向接口，强调页面可见。",
+          "把 `workbase/`、`platforms/` 和 `tasks/` 串成统一流程。"
+        ],
+        related: ["build", "scout", "dashboard"]
+      },
+      dashboard: {
+        kind: "ui",
+        chip: "chip-ui",
+        path: "dashboard.py",
+        title: "可视化控制台",
+        summary: "`dashboard.py` 是给人看的控制面。它把工蜂状态、调度器状态、HOLD 状态、浏览器状态做成界面，让系统不仅能跑，还能被人看见、暂停和接管。",
+        role: "把后台系统翻译成可操作、可观测的人类界面。",
+        why: "Arachne 强调“人能接手系统”。没有控制台，很多状态就只能藏在 JSON 和日志里。",
+        when: "讲到“可观测性”和“人工接管”时打开它最合适。",
+        talk: "把它讲成驾驶舱：不是自动驾驶一切，而是人能随时介入。",
+        points: [
+          "读取与展示蜂群状态。",
+          "管理 HOLD。",
+          "展示调度器运行情况。",
+          "让任务现场对业务或运营更可见。"
+        ],
+        related: ["scheduler", "handoff", "hold"]
+      },
+      scout: {
+        kind: "knowledge",
+        chip: "chip-knowledge",
+        path: "workbase/scout-and-plan.md",
+        title: "勘察与规划手册",
+        summary: "这个文件规定：接到需求后，不是立刻写脚本，而是先读平台知识，再判断走快速路径还是局部勘察，最后再拆成任务。它把“先摸清情况，再下手”变成系统默认动作。",
+        role: "负责需求进入系统后的第一轮结构化判断。",
+        why: "网页自动化最怕边做边猜；这个文件就是在阻止这种高代价试错。",
+        when: "讲到“平台知识为什么不是可有可无的文档”时适合点它。",
+        talk: "可以说：这就是蜂王的侦察 SOP。",
+        points: [
+          "优先读取 `site-map.md` 与 `rate-limits.md`。",
+          "定义快速路径、局部勘察、新平台三种分支。",
+          "新平台不能跳过知识库直接开工。"
+        ],
+        related: ["siteMap", "rateLimits", "mission"]
+      },
+      build: {
+        kind: "knowledge",
+        chip: "chip-knowledge",
+        path: "workbase/build-and-run.md",
+        title: "执行规范与恢复手册",
+        summary: "这是最能体现 Arachne 工程味的文件。它规定怎样写脚本、怎样派工蜂、怎样逐条落盘、怎样设计退出码和恢复逻辑，把高代价规则从“提醒”变成“纪律”。",
+        role: "定义执行层的关键约束与恢复原则。",
+        why: "如果这些规则只放在提示词里，模型或人都可能偷懒；写成系统规范后，稳定性会高很多。",
+        when: "你只想点一个文件讲 Harness，就点它。",
+        talk: "一句话：这是把 Prompt 变成 Harness 的关键文件。",
+        points: [
+          "规定必须通过 CDP 连接已有浏览器。",
+          "规定禁止 API/逆向接口。",
+          "规定逐条落盘和 `--skip-existing`。",
+          "定义退出码如何映射到巡检与恢复行为。"
+        ],
+        related: ["browserPy", "runner", "hive", "hold"]
+      },
+      siteMap: {
+        kind: "knowledge",
+        chip: "chip-knowledge",
+        path: "platforms/xiaohongshu_pgy/site-map.md",
+        title: "页面地图",
+        summary: "`site-map.md` 记录这个平台上页面在哪、怎么走到目标页、关键元素在哪。它看起来像文档，但实际会直接影响脚本怎么写。",
+        role: "给脚本和蜂王提供页面导航知识。",
+        why: "很多失败不是不会写代码，而是不知道该去哪一页、该点哪个按钮。",
+        when: "讲“知识文件本身就是系统资产”时，点它特别有说服力。",
+        talk: "可以说：脚本是手，`site-map.md` 是地图。",
+        points: [
+          "记录页面路径、选择器、流程与注意事项。",
+          "通常只增不改，保留演化轨迹。",
+          "是新脚本生成的重要输入。"
+        ],
+        related: ["scout", "rateLimits", "reflect"]
+      },
+      rateLimits: {
+        kind: "knowledge",
+        chip: "chip-knowledge",
+        path: "platforms/xiaohongshu_pgy/rate-limits.md",
+        title: "频率红线与风控记忆",
+        summary: "这是 Arachne 最重要的知识文件之一。它存的是“血的教训”：什么并发会触发风控、什么冷却时间才够、什么时候必须停手。它直接决定系统能不能长期活着。",
+        role: "把风控经验变成系统约束。",
+        why: "网页自动化里最贵的失败往往不是代码错，而是频率错、账号废、代理废。",
+        when: "讲“事故如何变成护栏”时，一定要点这个文件。",
+        talk: "把它讲成刹车系统：模型再聪明，也不能越过红线。",
+        points: [
+          "记录安全频率与并发边界。",
+          "记录风控表现与冷却时间。",
+          "为巡检与恢复提供依据。",
+          "体现“知识沉淀 = 真正资产”。"
+        ],
+        related: ["build", "scheduler", "inspect", "hold"]
+      },
+      reflect: {
+        kind: "knowledge",
+        chip: "chip-knowledge",
+        path: "prompts/reflect.md",
+        title: "自省剧本",
+        summary: "`reflect.md` 不是让系统复盘聊天记录，而是让它去学平台：验证页面结构、补充新发现、更新学习队列。它解决的是“怎么越跑越懂平台”。",
+        role: "驱动知识层增长。",
+        why: "没有自省，知识库只会被动跟着事故成长，而不会主动补盲。",
+        when: "讲“反馈循环不只是恢复，还包括学习”时点它。",
+        talk: "一句话：巡检是保命，自省是进化。",
+        points: [
+          "读取 `site-map.md`、`rate-limits.md`、`learning-queue.md`。",
+          "把新发现写回知识库。",
+          "让知识库持续增长，而不是静态文档。"
+        ],
+        related: ["siteMap", "rateLimits", "scheduler"]
+      },
+      browserPy: {
+        kind: "runtime",
+        chip: "chip-runtime",
+        path: "scripts/common/browser.py",
+        title: "CDP 连接公共层",
+        summary: "这个文件把“工蜂必须通过已有浏览器工作”落实成统一接口。它的意义不是浏览器技巧，而是把执行边界写死。",
+        role: "统一浏览器接入方式。",
+        why: "如果每个脚本自己决定怎么起浏览器，系统很快就会失控。",
+        when: "讲到“为什么不能随便 launch 新浏览器”时最适合点它。",
+        talk: "可以说：这不是工具函数，这是执行边界。",
+        points: [
+          "服务已登录态复用。",
+          "减少脚本自行起浏览器的自由度。",
+          "把约束下沉成公共接口。"
+        ],
+        related: ["build", "profiles", "runner"]
+      },
+      runner: {
+        kind: "runtime",
+        chip: "chip-runtime",
+        path: "scripts/common/runner.py",
+        title: "工蜂进程入口",
+        summary: "`runner.py` 是单只工蜂的真正入口。它读取任务卡，执行对应脚本，并把自己的状态、日志和退出码留下来。",
+        role: "把一张任务卡变成一个真实运行中的工蜂。",
+        why: "没有统一 runner，就无法做单工蜂级别的启动、重启、追踪和恢复。",
+        when: "别人问“工蜂到底是什么”时点它就够。",
+        talk: "把它讲成工蜂的身体：任务卡是脑子给的工单，runner 才是动起来的执行体。",
+        points: [
+          "直接消费单工蜂 JSON。",
+          "输出日志与退出码。",
+          "是 `hive.py` 管理的基本单位。"
+        ],
+        related: ["bee", "hive", "mission"]
+      },
+      hive: {
+        kind: "runtime",
+        chip: "chip-runtime",
+        path: "scripts/common/hive.py",
+        title: "蜂群管理器",
+        summary: "`hive.py` 负责 launch、check、recover 等动作。它把一堆单独 runner 组织成一个可以巡检、恢复和推进的蜂群。",
+        role: "承接蜂王决策与工蜂执行之间的管理层。",
+        why: "只有单脚本没有蜂群管理，就谈不上长任务、预算控制和统一恢复。",
+        when: "讲“系统怎么恢复，不只是重试一下”时打开它。",
+        talk: "它像蜂群调度底盘：上接蜂王，下接工蜂。",
+        points: [
+          "注册和管理工蜂。",
+          "执行健康检查与恢复。",
+          "与全局状态和任务现场联动。"
+        ],
+        related: ["runner", "scheduler", "bee", "hold"]
+      },
+      scheduler: {
+        kind: "runtime",
+        chip: "chip-runtime",
+        path: "scripts/ops/scheduler.py",
+        title: "后台调度器",
+        summary: "`scheduler.py` 让巡检和自省从“手动偶尔执行”变成“按时间自动执行”。这意味着系统不只会对话，还会在后台自己回来检查现场。",
+        role: "给系统加上时间维度和后台心跳。",
+        why: "长任务不可能全靠人盯；没有调度器，系统就只是一次性助手。",
+        when: "讲 Feedback Loop 时，这是必点节点。",
+        talk: "一句话：`hive.py` 是底盘，`scheduler.py` 是心跳。",
+        points: [
+          "定时触发 inspect。",
+          "按日程触发 reflect。",
+          "管理日志和并发锁。",
+          "让“记得检查”变成“系统定时检查”。"
+        ],
+        related: ["inspect", "reflect", "dashboard"]
+      },
+      inspect: {
+        kind: "runtime",
+        chip: "chip-runtime",
+        path: "prompts/inspect.md",
+        title: "巡检动作清单",
+        summary: "`inspect.md` 规定后台巡检应该按什么顺序做事：先看 HOLD，再检查状态，再决定恢复、推进还是人工接管。它像值班 SOP。",
+        role: "把巡检标准化。",
+        why: "没有标准化巡检，后台恢复动作会很漂。",
+        when: "讲“系统不是乱重试，而是按规则巡检”时最适合点它。",
+        talk: "可以说：这就是蜂王的值班手册。",
+        points: [
+          "优先检查 HOLD。",
+          "读取任务现场和蜂群状态。",
+          "更新 handoff。",
+          "决定下一阶段能不能推进。"
+        ],
+        related: ["scheduler", "handoff", "hold", "rateLimits"]
+      },
+      profiles: {
+        kind: "state",
+        chip: "chip-state",
+        path: "data/browser_profiles.json",
+        title: "浏览器资源注册表",
+        summary: "这个文件记录有哪些浏览器实例、对应哪个平台和账号、开放哪个 CDP 端口、当前状态如何。它证明浏览器在 Arachne 里是可调度资源，而不是临时环境。",
+        role: "管理已登录浏览器这一类执行资产。",
+        why: "如果蜂王不知道哪些浏览器可用，工蜂就无法稳定复用登录态。",
+        when: "讲“登录态也是系统资产”时最适合点它。",
+        talk: "把它讲成浏览器名册：蜂王要先知道哪只浏览器是谁、在哪儿。",
+        points: [
+          "连接浏览器与平台/账号。",
+          "服务 CDP 接入。",
+          "支撑多账号与并发调度。"
+        ],
+        related: ["browserPy", "runner", "dashboard"]
+      },
+      mission: {
+        kind: "state",
+        chip: "chip-state",
+        path: "tasks/.../mission.json",
+        title: "大任务元数据",
+        summary: "`mission.json` 是把一句用户需求翻译成系统对象的第一层：任务是什么、属于哪个平台、分几阶段、当前整体状态怎样，都在这里。",
+        role: "作为一次完整需求的结构化入口。",
+        why: "没有任务元数据，后面就无法稳定拆阶段、派工蜂、汇总结果。",
+        when: "讲“口头需求如何落成工程对象”时点它。",
+        talk: "可以说：这是从自然语言到系统对象的第一步翻译。",
+        points: [
+          "承载任务整体信息。",
+          "连接上层规划与下层工蜂卡片。",
+          "是任务目录的主入口。"
+        ],
+        related: ["scout", "bee", "handoff"]
+      },
+      bee: {
+        kind: "state",
+        chip: "chip-state",
+        path: "tasks/.../detail_001.json",
+        title: "单工蜂任务卡",
+        summary: "这一类 JSON 是蜂群里最细颗粒度的执行单元：哪只工蜂跑什么、连哪个浏览器、写哪个输出、现在状态是什么，都在这里。",
+        role: "给每只工蜂独立边界和独立状态。",
+        why: "如果工蜂没有自己的任务卡，就无法精确暂停、重启、追踪或定位问题。",
+        when: "讲“蜂群并行不是抽象概念，而是文件化状态机”时点它。",
+        talk: "一句话：这是工蜂的身份证 + 工单。",
+        points: [
+          "是 `runner.py` 的直接输入。",
+          "产生日志与退出状态。",
+          "支撑单工蜂级别恢复。"
+        ],
+        related: ["runner", "hive", "mission"]
+      },
+      handoff: {
+        kind: "state",
+        chip: "chip-state",
+        path: "tasks/xiaohongshu_pgy/handoff.md",
+        title: "交接记录",
+        summary: "`handoff.md` 是 Arachne 成熟度很高的一个证据。它记录任务跑到了哪、什么问题还没解决、下次巡检要注意什么。它解决的是“中断之后还能不能接住”。",
+        role: "提供跨会话、跨人、跨轮次连续性。",
+        why: "很多自动化系统不是不会跑，而是中断以后没人知道现场发生了什么。",
+        when: "如果明天只展示一个“系统成熟”的文件，我建议就是它。",
+        talk: "一句话：它让系统不仅会工作，还会交班。",
+        points: [
+          "持续记录当前状态与风险。",
+          "由巡检不断更新。",
+          "是人工接手和恢复的关键证据。"
+        ],
+        related: ["inspect", "hold", "dashboard"]
+      },
+      hold: {
+        kind: "state",
+        chip: "chip-state",
+        path: "tasks/xiaohongshu_pgy/HOLD",
+        title: "暂停信号",
+        summary: "`HOLD` 是一个非常朴素但很强的机制：它告诉系统这个任务现在必须停，不要自作聪明继续恢复。自动化真正成熟的标志之一，就是知道什么时候应该停。",
+        role: "作为系统刹车。",
+        why: "自动化不是一直跑才叫强，知道什么时候必须停，反而更重要。",
+        when: "讲人工接管、限流冷却、避免浪费预算时很适合点它。",
+        talk: "一句话：看到红灯，就别装聪明。",
+        points: [
+          "支持用户挂起和限流挂起。",
+          "影响巡检与恢复动作。",
+          "体现“停止也是系统行为”。"
+        ],
+        related: ["inspect", "hive", "handoff", "rateLimits"]
+      }
+    };
+
+    const kindEl = document.getElementById('kind');
+    const pathEl = document.getElementById('path');
+    const titleEl = document.getElementById('title');
+    const summaryEl = document.getElementById('summary');
+    const roleEl = document.getElementById('role');
+    const whyEl = document.getElementById('why');
+    const whenEl = document.getElementById('when');
+    const talkEl = document.getElementById('talk');
+    const pointsEl = document.getElementById('points');
+    const relatedEl = document.getElementById('related');
+    const searchEl = document.getElementById('search');
+    const buttons = [...document.querySelectorAll('.node-btn')];
+    const groups = [...document.querySelectorAll('[data-group]')];
+
+    function render(nodeId) {
+      const doc = docs[nodeId];
+      if (!doc) return;
+
+      buttons.forEach((btn) => btn.classList.toggle('active', btn.dataset.node === nodeId));
+      kindEl.textContent = doc.kind;
+      kindEl.className = `chip ${doc.chip}`;
+      pathEl.textContent = doc.path;
+      titleEl.textContent = doc.title;
+      summaryEl.textContent = doc.summary;
+      summaryEl.style.animation = 'none';
+      void summaryEl.offsetWidth;
+      summaryEl.style.animation = 'fadeIn 180ms ease forwards';
+      roleEl.textContent = doc.role;
+      whyEl.textContent = doc.why;
+      whenEl.textContent = doc.when;
+      talkEl.textContent = doc.talk;
+
+      pointsEl.innerHTML = '';
+      doc.points.forEach((point) => {
+        const li = document.createElement('li');
+        li.textContent = point;
+        pointsEl.appendChild(li);
+      });
+
+      relatedEl.innerHTML = '';
+      doc.related.forEach((id) => {
+        if (!docs[id]) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = docs[id].path;
+        btn.addEventListener('click', () => render(id));
+        relatedEl.appendChild(btn);
+      });
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => render(btn.dataset.node));
+    });
+
+    searchEl.addEventListener('input', (e) => {
+      const keyword = e.target.value.trim().toLowerCase();
+      buttons.forEach((btn) => {
+        const doc = docs[btn.dataset.node];
+        const text = `${doc.path} ${doc.title} ${doc.summary}`.toLowerCase();
+        const matched = !keyword || text.includes(keyword);
+        btn.classList.toggle('hidden', !matched);
+      });
+
+      groups.forEach((group) => {
+        const visible = group.querySelectorAll('.node-btn:not(.hidden)').length > 0;
+        group.classList.toggle('hidden', !visible);
+      });
+    });
+
+    render('root');
+  </script>
+</body>
+</html>

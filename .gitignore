@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.codex
+.playwright-mcp/
+cookies/
+browser_data/
+data/
+logs/
+results/
+input/
+tasks/
+.DS_Store
+node_modules/
+.pnpm-store/
+dist/
